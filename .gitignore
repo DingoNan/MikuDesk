@@ -1,0 +1,11 @@
+﻿
+# Build artifacts
+*.zip
+*.exe
+*.pdb
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
