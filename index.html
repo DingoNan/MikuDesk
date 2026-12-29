@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AudioWave — 让音乐在桌面起舞</title>
+<meta name="description" content="AudioWave 是一款 Windows 桌面音乐可视化软件：3D MMD 歌姬舞台、9 种实时频谱、AI 工坊编舞。WASAPI 回环实时捕捉，零延迟驱动角色跳舞。">
+<style>
+:root {
+  --bg: #0a0a14;
+  --bg-2: #11111f;
+  --bg-3: #1a1a2e;
+  --card: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.08);
+  --text: #e8e8f0;
+  --text-dim: #8b8ba3;
+  --text-mute: #5a5a72;
+  --accent: #a855f7;
+  --accent-2: #22d3ee;
+  --grad: linear-gradient(135deg, #a855f7 0%, #22d3ee 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+
+.container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* ============ NAV ============ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10,10,20,0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1180px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.logo-dot {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--grad);
+  display: grid; place-items: center;
+  font-size: 14px; color: white;
+}
+.nav-links { display: flex; gap: 28px; font-size: 14px; color: var(--text-dim); }
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  padding: 8px 18px; border-radius: 8px;
+  background: var(--grad); color: white; font-size: 14px; font-weight: 600;
+}
+@media (max-width: 720px) { .nav-links { display: none; } }
+
+/* ============ HERO ============ */
+.hero {
+  padding: 140px 0 80px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(800px 400px at 20% 20%, rgba(168,85,247,0.15), transparent),
+    radial-gradient(600px 300px at 80% 80%, rgba(34,211,238,0.12), transparent);
+  pointer-events: none;
+}
+.hero-grid {
+  display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px;
+  align-items: center; position: relative; z-index: 1;
+}
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } }
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(168,85,247,0.12);
+  border: 1px solid rgba(168,85,247,0.3);
+  font-size: 13px; color: #c4b5fd;
+  margin-bottom: 20px;
+}
+.hero-badge .pulse {
+  width: 6px; height: 6px; border-radius: 50%; background: #a855f7;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+.hero h1 {
+  font-size: clamp(40px, 5vw, 60px);
+  font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 20px;
+}
+.hero h1 .grad {
+  background: var(--grad);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero p.lead {
+  font-size: 18px; color: var(--text-dim);
+  margin-bottom: 32px; max-width: 520px;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 36px; }
+.btn {
+  padding: 14px 28px; border-radius: 10px; font-weight: 600; font-size: 15px;
+  transition: transform 0.15s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--grad); color: white; }
+.btn-ghost {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.hero-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+.stat-num { font-size: 24px; font-weight: 700; color: var(--text); }
+.stat-label { font-size: 13px; color: var(--text-mute); }
+
+.hero-visual {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 30px 80px rgba(168,85,247,0.2);
+  background: var(--bg-3);
+}
+.hero-visual img { width: 100%; aspect-ratio: 3/4; object-fit: cover; }
+.hero-visual::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 60%, rgba(10,10,20,0.6));
+}
+.hero-visual-label {
+  position: absolute; bottom: 16px; left: 20px; right: 20px; z-index: 2;
+  display: flex; justify-content: space-between; align-items: end;
+  color: white; font-size: 13px;
+}
+.hero-visual-label .name { font-weight: 700; font-size: 16px; }
+
+/* ============ SECTION COMMON ============ */
+section { padding: 80px 0; }
+.section-head { text-align: center; margin-bottom: 60px; }
+.section-tag {
+  display: inline-block; padding: 4px 12px; border-radius: 6px;
+  background: rgba(34,211,238,0.1); color: var(--accent-2);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+  margin-bottom: 16px; text-transform: uppercase;
+}
+.section-title {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 800; letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.section-desc {
+  font-size: 17px; color: var(--text-dim); max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ============ SHOWCASE ============ */
+.showcase-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
+}
+@media (max-width: 900px) { .showcase-grid { grid-template-columns: repeat(2, 1fr); } }
+.showcase-card {
+  position: relative; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  aspect-ratio: 3/4;
+}
+.showcase-card img { width: 100%; height: 100%; object-fit: cover; }
+.showcase-card .overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 50px 16px 14px;
+  background: linear-gradient(180deg, transparent, rgba(10,10,20,0.95));
+}
+.showcase-card .name { font-size: 16px; font-weight: 700; }
+.showcase-card .desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+/* ============ FEATURE ROW ============ */
+.feature-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+  align-items: center; padding: 60px 0;
+}
+.feature-row:nth-child(even) .feature-media { order: 2; }
+@media (max-width: 900px) {
+  .feature-row { grid-template-columns: 1fr; gap: 30px; }
+  .feature-row:nth-child(even) .feature-media { order: 0; }
+}
+.feature-media {
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  background: var(--bg-3);
+}
+.feature-media img { width: 100%; display: block; }
+.feature-text h3 {
+  font-size: 28px; font-weight: 700; margin-bottom: 12px;
+  letter-spacing: -0.01em;
+}
+.feature-text p { color: var(--text-dim); font-size: 16px; margin-bottom: 16px; }
+.feature-list { list-style: none; }
+.feature-list li {
+  padding: 8px 0; color: var(--text-dim); font-size: 15px;
+  display: flex; gap: 10px; align-items: start;
+}
+.feature-list li::before {
+  content: '✓'; color: var(--accent-2); font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ============ SPECTRUM GRID ============ */
+.spec-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+@media (max-width: 900px) { .spec-grid { grid-template-columns: repeat(2, 1fr); } }
+.spec-card {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+}
+.spec-card img {
+  width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+}
+.spec-card .meta { padding: 14px 16px 16px; }
+.spec-card .name { font-weight: 700; font-size: 15px; }
+.spec-card .desc { font-size: 12px; color: var(--text-mute); margin-top: 4px; }
+.spec-note {
+  text-align: center; margin-top: 28px;
+  font-size: 14px; color: var(--text-dim);
+}
+
+/* ============ FAQ ============ */
+.faq { max-width: 720px; margin: 0 auto; }
+.faq-item {
+  padding: 20px 0; border-bottom: 1px solid var(--border);
+}
+.faq-item summary {
+  font-weight: 600; font-size: 17px; cursor: pointer;
+  list-style: none; display: flex; justify-content: space-between; align-items: center;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; color: var(--text-mute); font-size: 24px; }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item p { padding-top: 12px; color: var(--text-dim); font-size: 15px; }
+
+/* ============ CTA ============ */
+.cta {
+  margin: 60px 0;
+  padding: 80px 40px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(168,85,247,0.2), rgba(34,211,238,0.1));
+  border: 1px solid rgba(168,85,247,0.3);
+  text-align: center;
+}
+.cta h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; margin-bottom: 16px; }
+.cta p { color: var(--text-dim); font-size: 17px; margin-bottom: 28px; }
+
+/* ============ FOOTER ============ */
+footer {
+  padding: 40px 0; border-top: 1px solid var(--border);
+  color: var(--text-mute); font-size: 13px; text-align: center;
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-dot">♪</div>
+      AudioWave
+    </div>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#showcase">角色</a>
+      <a href="#spectrum">频谱</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="nav-cta" href="https://github.com/DingoNan/AudioWave/releases/latest">下载</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-badge"><span class="pulse"></span> v1.67.55 · Windows 10/11 x64</div>
+        <h1>让音乐<br><span class="grad">在桌面起舞</span></h1>
+        <p class="lead">
+          AudioWave 用 WASAPI 实时回环捕捉你正在播放的音乐，
+          驱动 3D MMD 歌姬在桌面上跳舞，同时渲染 9 种霓虹频谱。
+          零延迟，不开任何播放软件也能用。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/DingoNan/AudioWave/releases/latest">⬇ 下载安装版</a>
+          <a class="btn btn-ghost" href="#features">了解更多</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-num">60 fps</div>
+            <div class="stat-label">舞台渲染</div>
+          </div>
+          <div>
+            <div class="stat-num">9 种</div>
+            <div class="stat-label">频谱模式</div>
+          </div>
+          <div>
+            <div class="stat-num">1080p</div>
+            <div class="stat-label">视频导出</div>
+          </div>
+          <div>
+            <div class="stat-num">30ms</div>
+            <div class="stat-label">端到端延迟</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img src="img/hero-miku-hd.png" alt="初音未来 - AudioWave 内置角色">
+        <div class="hero-visual-label">
+          <div>
+            <div class="name">初音未来</div>
+            <div>内置角色 · 公式服</div>
+          </div>
+          <div>3D Stage</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="showcase">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Built-in Characters</div>
+      <h2 class="section-title">内置角色，开箱即舞</h2>
+      <p class="section-desc">官方内置 初音未来 / 镜音铃，商城持续上新。每只角色都有独立的物理材质、灯光反射与舞蹈适配。</p>
+    </div>
+    <div class="showcase-grid">
+      <div class="showcase-card">
+        <img src="img/char-miku.png" alt="初音未来">
+        <div class="overlay">
+          <div class="name">初音未来</div>
+          <div class="desc">官方内置 · 公式服 · 星空舞台</div>
+        </div>
+      </div>
+      <div class="showcase-card">
+        <img src="img/char-rin-hd.png" alt="镜音铃">
+        <div class="overlay">
+          <div class="name">镜音铃</div>
+          <div class="desc">官方内置 · 水手服 · 黄白配色</div>
+        </div>
+      </div>
+      <div class="showcase-card">
+        <img src="img/char-nagusa.png" alt="名草">
+        <div class="overlay">
+          <div class="name">名草</div>
+          <div class="desc">白发双马尾 · 泳装 · 星空舞台</div>
+        </div>
+      </div>
+      <div class="showcase-card">
+        <img src="img/char-firefly-hd.png" alt="流萤">
+        <div class="overlay">
+          <div class="name">流萤</div>
+          <div class="desc">银白发 · 青蓝渐变裙</div>
+        </div>
+      </div>
+      <div class="showcase-card">
+        <img src="img/char-kafka-hd.png" alt="卡芙卡">
+        <div class="overlay">
+          <div class="name">卡芙卡</div>
+          <div class="desc">紫发礼服 · 舞蹈姿态</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="background: var(--bg-2);">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Deep Dive</div>
+      <h2 class="section-title">不只是一个播放器</h2>
+      <p class="section-desc">三条独立技术管线，从音频到画面，每一环都经过实测调校。</p>
+    </div>
+
+    <div class="feature-row">
+      <div class="feature-media">
+        <img src="img/hero-miku-dance.png" alt="初音未来在舞台跳舞">
+      </div>
+      <div class="feature-text">
+        <h3>3D 歌姬舞台</h3>
+        <p>Three.js + WebView2 渲染，WASAPI 回环实时捕捉系统音频，驱动角色骨骼舞蹈。</p>
+        <ul class="feature-list">
+          <li>内置 MMD 骨骼控制器，支持 VMD 舞蹈文件导入</li>
+          <li>音乐分类器自动切换：静立待机 / 律动摇摆 / 高潮编舞</li>
+          <li>7 套舞台主题：星空、霓虹、雨夜、赛博...</li>
+          <li>鼠标拖拽旋转视角，滚轮缩放，双击复位</li>
+          <li>视频舞台模式直接录制 1080p/60fps MP4</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="feature-row">
+      <div class="feature-media">
+        <img src="img/char-hanabi.jpg" alt="华火角色">
+      </div>
+      <div class="feature-text">
+        <h3>2D 霓虹频谱</h3>
+        <p>独立悬浮窗模式，频谱叠在桌面上方，不挡鼠标操作（鼠标穿透开关）。</p>
+        <ul class="feature-list">
+          <li>9 种渲染：柱状、环形、粒子、波形、圆形...</li>
+          <li>频段数 32 / 48 / 64 / 96 / 128 可调</li>
+          <li>画面材质：无 / CRT 扫描线 / 霓虹辉光 / 颗粒暗角</li>
+          <li>低频驱动边框脉冲 + 画面缩放</li>
+          <li>背景不透明度从全透明到不透明自由调</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="feature-row">
+      <div class="feature-media">
+        <img src="img/char-firefly.jpg" alt="Firefly 角色">
+      </div>
+      <div class="feature-text">
+        <h3>创作商城 + AI 工坊</h3>
+        <p>角色模型、舞蹈动作、主题皮肤都可以在商城一键获取，也可以用 AI 工坊自己生成。</p>
+        <ul class="feature-list">
+          <li>商城：3D 角色 / 舞蹈 / 主题，积分购买自动入库</li>
+          <li>AI 工坊：舞蹈视频生编舞、音乐生编舞、图片转 3D</li>
+          <li>统一任务中心，支持中断恢复</li>
+          <li>本地离线引擎，不上传你的文件</li>
+          <li>创作者后台：上传审核、积分结算</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="spectrum">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">Real Presets</div>
+      <h2 class="section-title">真实频谱预设，一键切换</h2>
+      <p class="section-desc">每一套都是产品内置的真实渲染效果，截图取自实际运行画面。</p>
+    </div>
+    <div class="spec-grid">
+      <div class="spec-card">
+        <img src="img/spec-neon.png" alt="霓虹派对频谱预设">
+        <div class="meta">
+          <div class="name">霓虹派对</div>
+          <div class="desc">柱状频谱 · 霓虹辉光 · 64 段</div>
+        </div>
+      </div>
+      <div class="spec-card">
+        <img src="img/spec-minimal.png" alt="极简波线频谱预设">
+        <div class="meta">
+          <div class="name">极简波线</div>
+          <div class="desc">示波器波形 · 无材质 · 64 段</div>
+        </div>
+      </div>
+      <div class="spec-card">
+        <img src="img/spec-crt.png" alt="复古 CRT 频谱预设">
+        <div class="meta">
+          <div class="name">复古 CRT</div>
+          <div class="desc">频谱波形 · CRT 扫描线 · 96 段</div>
+        </div>
+      </div>
+      <div class="spec-card">
+        <img src="img/spec-deep.png" alt="深海回响频谱预设">
+        <div class="meta">
+          <div class="name">深海回响</div>
+          <div class="desc">环形频谱 · 颗粒暗角 · 48 段</div>
+        </div>
+      </div>
+    </div>
+    <p class="spec-note">另有「复合光环 DJ」六图层复合预设，以及自定义编辑器可自由叠加图层、滤镜与素材。</p>
+  </div>
+</section>
+
+<section id="faq" style="background: var(--bg-2);">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-tag">FAQ</div>
+      <h2 class="section-title">常见问题</h2>
+    </div>
+    <div class="faq">
+      <details class="faq-item">
+        <summary>需要我自己播放音乐吗？</summary>
+        <p>不需要。AudioWave 用 WASAPI 回环捕捉系统默认输出设备的音频，你在任何播放器（网易云、QQ 音乐、浏览器、游戏）里放音乐，频谱和角色都会跟着动。</p>
+      </details>
+      <details class="faq-item">
+        <summary>支持哪些模型？</summary>
+        <p>支持标准 PMD/PMX 格式（MMD 模型）。把 .pmx 放到模型目录，或从商城一键下载。官方内置 初音未来、镜音铃 永久免费。</p>
+      </details>
+      <details class="faq-item">
+        <summary>我的电脑跑得动吗？</summary>
+        <p>最低：Win10 64位、4GB 内存、集显可跑 2D 频谱。推荐：独显 + 8GB 内存跑 3D 舞台 60fps。发布包自带 .NET 运行时和 WebView2，免装环境。</p>
+      </details>
+      <details class="faq-item">
+        <summary>免费版和 Pro 版区别？</summary>
+        <p>免费版永久可用，包含 3D 舞台 + 9 种频谱 + 部分内置角色，以及部分 Pro 功能试用。Pro 版解锁：全部内置角色、AI 工坊高级模型、视频导出 4K、无水印、创作者后台。</p>
+      </details>
+      <details class="faq-item">
+        <summary>数据安全吗？</summary>
+        <p>音频处理全部在本地，不上传。AI 工坊本地引擎运行。账号体系可选注册，不注册也能用全部核心功能。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="cta">
+      <h2>现在就让歌姬为你起舞</h2>
+      <p>下载安装版，双击 Setup.exe，30 秒后你的桌面就会有一个会随音乐跳舞的初音。</p>
+      <a class="btn btn-primary" href="https://github.com/DingoNan/AudioWave/releases/latest">⬇ 立即下载 v1.67.55</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    © 2026 AudioWave · Windows 10/11 x64 · <a href="https://github.com/DingoNan/AudioWave" style="color: var(--text-dim);">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
