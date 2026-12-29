@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=cute%20anime%20girl%20silhouette%20dancing%20on%20a%20desktop%20monitor%2C%20neon%20purple%20and%20cyan%20glow%2C%20music%20notes%20floating%2C%20minimal%20logo%20style%2C%20dark%20background&image_size=square" width="120" alt="MikuDesk">
+<img src="docs/banner.png" alt="MikuDesk Banner" width="100%">
 
 # MikuDesk
 
